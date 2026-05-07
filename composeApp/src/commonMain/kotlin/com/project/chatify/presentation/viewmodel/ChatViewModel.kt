@@ -6,6 +6,8 @@ import com.project.chatify.domain.usecase.CreateConversationUseCase
 import com.project.chatify.domain.usecase.GetChatHistoryUseCase
 import com.project.chatify.domain.usecase.GetChatSessionsUseCase
 import com.project.chatify.domain.usecase.SendMessageUseCase
+import com.project.chatify.domain.usecase.DeleteConversationUseCase
+import com.project.chatify.domain.usecase.UpdateConversationTitleUseCase
 import com.project.chatify.presentation.mvi.MviEvent
 import com.project.chatify.presentation.mvi.MviState
 import com.project.chatify.presentation.mvi.MviViewModel
@@ -207,7 +209,9 @@ sealed class ConversationsEvent : MviEvent {
 
 class ConversationsViewModel(
     private val getChatSessionsUseCase: GetChatSessionsUseCase,
-    private val createConversationUseCase: CreateConversationUseCase
+    private val createConversationUseCase: CreateConversationUseCase,
+    private val deleteConversationUseCase: DeleteConversationUseCase,
+    private val updateConversationTitleUseCase: UpdateConversationTitleUseCase
 ) : MviViewModel<ConversationsState, ConversationsEvent>() {
 
     override fun createInitialState() = ConversationsState()
@@ -245,6 +249,24 @@ class ConversationsViewModel(
 
     private fun clearSelection() {
         updateState { copy(selectedSessionId = null) }
+    }
+
+    fun deleteSession(sessionId: String, onComplete: () -> Unit) {
+        launchWithScope {
+            deleteConversationUseCase(sessionId).onSuccess {
+                onComplete()
+                onEvent(ConversationsEvent.Refresh)
+            }
+        }
+    }
+
+    fun renameSession(sessionId: String, newTitle: String, onComplete: () -> Unit) {
+        launchWithScope {
+            updateConversationTitleUseCase(sessionId, newTitle).onSuccess {
+                onComplete()
+                onEvent(ConversationsEvent.Refresh)
+            }
+        }
     }
 
     fun createNewSession(onSuccess: (sessionId: String) -> Unit) {

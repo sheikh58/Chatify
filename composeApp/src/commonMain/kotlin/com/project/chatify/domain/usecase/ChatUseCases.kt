@@ -28,3 +28,15 @@ class CreateConversationUseCase(private val repository: ChatRepository) {
         return repository.createNewSession()
     }
 }
+
+class DeleteConversationUseCase(private val repository: ChatRepository) {
+    suspend operator fun invoke(sessionId: String): Result<Unit> {
+        return repository.deleteSession(sessionId)
+    }
+}
+
+class UpdateConversationTitleUseCase(private val repository: ChatRepository) {
+    suspend operator fun invoke(sessionId: String, newTitle: String): Result<ChatSession> {
+        return repository.updateSessionTitle(sessionId, newTitle)
+    }
+}

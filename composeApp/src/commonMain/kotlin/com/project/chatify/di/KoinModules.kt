@@ -8,6 +8,8 @@ import com.project.chatify.domain.usecase.CreateConversationUseCase
 import com.project.chatify.domain.usecase.GetChatHistoryUseCase
 import com.project.chatify.domain.usecase.GetChatSessionsUseCase
 import com.project.chatify.domain.usecase.SendMessageUseCase
+import com.project.chatify.domain.usecase.DeleteConversationUseCase
+import com.project.chatify.domain.usecase.UpdateConversationTitleUseCase
 import com.project.chatify.presentation.viewmodel.ChatViewModel
 import com.project.chatify.presentation.viewmodel.ConversationsViewModel
 import org.koin.core.module.dsl.singleOf
@@ -31,6 +33,8 @@ val useCaseModule = module {
     singleOf(::GetChatHistoryUseCase)
     singleOf(::SendMessageUseCase)
     singleOf(::CreateConversationUseCase)
+    singleOf(::DeleteConversationUseCase)
+    singleOf(::UpdateConversationTitleUseCase)
 }
 
 val viewModelModule = module {

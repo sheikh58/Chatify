@@ -56,4 +56,22 @@ class ChatApiService(private val httpClient: HttpClient) {
             }.body()
         }
     }
+
+    suspend fun deleteSession(sessionId: String): Result<Unit> {
+        return runCatching {
+            httpClient.post("$baseUrl/chat/session/$sessionId/delete") {
+                contentType(ContentType.Application.Json)
+            }
+            Unit
+        }
+    }
+
+    suspend fun updateSessionTitle(sessionId: String, newTitle: String): Result<ChatSessionDto> {
+        return runCatching {
+            httpClient.post("$baseUrl/chat/session/$sessionId/title") {
+                contentType(ContentType.Application.Json)
+                setBody(mapOf("title" to newTitle))
+            }.body()
+        }
+    }
 }

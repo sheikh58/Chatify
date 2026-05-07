@@ -261,6 +261,44 @@ var src_default = {
         );
       }
 
+      // =========================
+      // DELETE SESSION
+      // =========================
+      if (path.match(/\/chat\/session\/[^\/]+\/delete/) && request.method === "POST") {
+        const sessionId = path.split("/")[3];
+
+        // Delete all messages first
+        await env.DB.prepare("DELETE FROM messages WHERE sessionId = ?")
+          .bind(sessionId)
+          .run();
+
+        // Delete session
+        await env.DB.prepare("DELETE FROM chat_sessions WHERE id = ?")
+          .bind(sessionId)
+          .run();
+
+        return Response.json({ success: true }, { headers: corsHeaders });
+      }
+
+      // =========================
+      // UPDATE SESSION TITLE
+      // =========================
+      if (path.match(/\/chat\/session\/[^\/]+\/title/) && request.method === "POST") {
+        const sessionId = path.split("/")[3];
+        const body = await request.json();
+
+        await env.DB.prepare("UPDATE chat_sessions SET title = ? WHERE id = ?")
+          .bind(body.title, sessionId)
+          .run();
+
+        // Return updated session
+        const { results } = await env.DB.prepare("SELECT * FROM chat_sessions WHERE id = ?")
+          .bind(sessionId)
+          .all();
+
+        return Response.json(results[0], { headers: corsHeaders });
+      }
+
       return new Response("Not found", {
         status: 404,
         headers: corsHeaders

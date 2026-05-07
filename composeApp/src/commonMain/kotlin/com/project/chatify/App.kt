@@ -9,13 +9,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.project.chatify.di.appModules
+import com.project.chatify.presentation.SplashScreen
 import com.project.chatify.presentation.screen.ConversationsListScreen
 import com.project.chatify.presentation.screen.MessagesScreen
 import com.project.chatify.presentation.viewmodel.ChatViewModel
 import com.project.chatify.presentation.viewmodel.ConversationsViewModel
 import org.koin.compose.KoinApplication
 import org.koin.compose.viewmodel.koinViewModel
+import com.project.chatify.utils.PlatformBackHandler
 
 @Composable
 fun App() {
@@ -32,8 +35,16 @@ fun App() {
 
 @Composable
 private fun ChatAppNavHost() {
+    var showSplash by remember { mutableStateOf(true) }
     var currentScreen by remember { mutableStateOf<Screen>(Screen.ConversationsList) }
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
+
+    if (showSplash) {
+        SplashScreen(onSplashFinished = {
+            showSplash = false
+        })
+        return
+    }
 
     when (val screen = currentScreen) {
         is Screen.ConversationsList -> {
@@ -57,6 +68,12 @@ private fun ChatAppNavHost() {
         is Screen.Messages -> {
             val viewModel = koinViewModel<ChatViewModel>()
 
+            // ✅ Fix System Back Button
+            PlatformBackHandler {
+                currentScreen = Screen.ConversationsList
+                selectedSessionId = null
+            }
+
             selectedSessionId?.let { sessionId ->
                 MessagesScreen(
                     sessionId = sessionId,
@@ -74,4 +91,10 @@ private fun ChatAppNavHost() {
 private sealed interface Screen {
     object ConversationsList : Screen
     object Messages : Screen
+}
+
+@Preview
+@Composable
+fun AppPreview() {
+    App()
 }

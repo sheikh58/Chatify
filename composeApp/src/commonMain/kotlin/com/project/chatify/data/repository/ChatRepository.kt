@@ -13,6 +13,8 @@ interface ChatRepository {
     suspend fun getChatHistory(sessionId: String): Result<List<ChatMessage>>
     suspend fun sendMessage(sessionId: String, message: String, role: MessageRole): Result<ChatMessage>
     suspend fun createNewSession(): Result<ChatSession>
+    suspend fun deleteSession(sessionId: String): Result<Unit>
+    suspend fun updateSessionTitle(sessionId: String, newTitle: String): Result<ChatSession>
 }
 
 class ChatRepositoryImpl(private val apiService: ChatApiService) : ChatRepository {
@@ -36,5 +38,13 @@ class ChatRepositoryImpl(private val apiService: ChatApiService) : ChatRepositor
 
     override suspend fun createNewSession(): Result<ChatSession> {
         return apiService.createNewSession().map { it.toDomain() }
+    }
+
+    override suspend fun deleteSession(sessionId: String): Result<Unit> {
+        return apiService.deleteSession(sessionId)
+    }
+
+    override suspend fun updateSessionTitle(sessionId: String, newTitle: String): Result<ChatSession> {
+        return apiService.updateSessionTitle(sessionId, newTitle).map { it.toDomain() }
     }
 }
