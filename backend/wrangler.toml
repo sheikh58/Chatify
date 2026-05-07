@@ -1,0 +1,11 @@
+name = "chatify-api"
+compatibility_date = "2025-02-05"
+main = "src/index.ts"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chatify_db"
+database_id = "57443185-3b77-4239-888b-b37013a2527f"
+
+[ai]
+binding = "AI"
