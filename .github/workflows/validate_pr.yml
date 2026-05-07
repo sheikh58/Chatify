@@ -34,4 +34,4 @@ jobs:
       - run: chmod +x ./gradlew
 
       - name: iOS Build
-        run: ./gradlew :shared:linkDebugFrameworkIosX64
+        run: ./gradlew :composeApp:linkDebugFrameworkIosArm64
