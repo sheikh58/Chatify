@@ -1,40 +1,59 @@
 package com.project.chatify.data.repository
 
-import com.project.chatify.data.api.ChatApiService
-import com.project.chatify.data.mapper.toDomain
-import com.project.chatify.data.mapper.toDomainList
-import com.project.chatify.data.model.SaveMessageRequest
 import com.project.chatify.domain.model.ChatMessage
 import com.project.chatify.domain.model.ChatSession
-import com.project.chatify.domain.model.MessageRole
+import kotlinx.coroutines.flow.Flow
 
 interface ChatRepository {
-    suspend fun getChatSessions(): Result<List<ChatSession>>
-    suspend fun getChatHistory(sessionId: String): Result<List<ChatMessage>>
-    suspend fun sendMessage(sessionId: String, message: String, role: MessageRole): Result<ChatMessage>
-    suspend fun createNewSession(): Result<ChatSession>
-}
+    /**
+     * Returns a reactive stream of all chat sessions, ordered by creation date.
+     */
+    fun getSessionsFlow(): Flow<List<ChatSession>>
 
-class ChatRepositoryImpl(private val apiService: ChatApiService) : ChatRepository {
+    /**
+     * Returns a reactive stream of messages for a specific session.
+     */
+    fun getMessagesFlow(sessionId: String): Flow<List<ChatMessage>>
 
-    override suspend fun getChatSessions(): Result<List<ChatSession>> {
-        return apiService.getChatSessions().map { it.toDomainList() }
-    }
+    /**
+     * Sends a message to the specified session.
+     * Handles local persistence, automatic naming, and remote synchronization.
+     */
+    suspend fun sendMessage(
+        sessionId: String,
+        messageText: String,
+    ): ChatMessage
 
-    override suspend fun getChatHistory(sessionId: String): Result<List<ChatMessage>> {
-        return apiService.getChatHistory(sessionId).map { it.toDomainList() }
-    }
+    /**
+     * Creates a new chat session.
+     */
+    suspend fun createSession(title: String = "New Chat"): ChatSession
 
-    override suspend fun sendMessage(sessionId: String, message: String, role: MessageRole): Result<ChatMessage> {
-        val request = SaveMessageRequest(
-            sessionId = sessionId,
-            message = message,
-            role = role.name.lowercase()
-        )
-        return apiService.saveMessage(request).map { it.toDomain() }
-    }
+    /**
+     * Renames an existing session.
+     */
+    suspend fun renameSession(
+        sessionId: String,
+        newTitle: String,
+    )
 
-    override suspend fun createNewSession(): Result<ChatSession> {
-        return apiService.createNewSession().map { it.toDomain() }
-    }
+    /**
+     * Deletes a session and all its associated messages.
+     */
+    suspend fun deleteSession(sessionId: String)
+
+    /**
+     * Synchronizes any locally saved messages that haven't been sent to the server.
+     */
+    suspend fun syncPendingMessages()
+
+    /**
+     * Manually triggers a fetch of all sessions from the server.
+     */
+    suspend fun refreshSessions(): Result<Unit>
+
+    /**
+     * Manually triggers a fetch of messages for a session from the server.
+     */
+    suspend fun refreshMessages(sessionId: String): Result<Unit>
 }

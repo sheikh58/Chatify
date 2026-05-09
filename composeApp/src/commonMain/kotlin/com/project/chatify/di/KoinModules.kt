@@ -4,44 +4,62 @@ import com.project.chatify.core.network.HttpClientFactory
 import com.project.chatify.data.api.ChatApiService
 import com.project.chatify.data.repository.ChatRepository
 import com.project.chatify.data.repository.ChatRepositoryImpl
-import com.project.chatify.domain.usecase.CreateConversationUseCase
-import com.project.chatify.domain.usecase.GetChatHistoryUseCase
-import com.project.chatify.domain.usecase.GetChatSessionsUseCase
-import com.project.chatify.domain.usecase.SendMessageUseCase
+import com.project.chatify.domain.usecase.*
 import com.project.chatify.presentation.viewmodel.ChatViewModel
 import com.project.chatify.presentation.viewmodel.ConversationsViewModel
-import org.koin.core.module.dsl.singleOf
-import org.koin.core.module.dsl.viewModelOf
+import com.project.chatify.sync.PendingSyncService
+import org.koin.compose.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 
-val coreModule = module {
-    single { HttpClientFactory.create() }
-}
+val appModules =
+    module {
+        // HTTP Client
+        single { HttpClientFactory.create() }
 
-val apiModule = module {
-    singleOf(::ChatApiService)
-}
+        // API Service
+        single { ChatApiService(httpClient = get()) }
 
-val repositoryModule = module {
-    single<ChatRepository> { ChatRepositoryImpl(get()) }
-}
+        // Repository - SqlDriver is provided by platform module
+        single<ChatRepository> {
+            ChatRepositoryImpl(
+                sqlDriver = get(),
+                apiService = get(),
+            )
+        }
 
-val useCaseModule = module {
-    singleOf(::GetChatSessionsUseCase)
-    singleOf(::GetChatHistoryUseCase)
-    singleOf(::SendMessageUseCase)
-    singleOf(::CreateConversationUseCase)
-}
+        single {
+            PendingSyncService(get())
+        }
 
-val viewModelModule = module {
-    viewModelOf(::ChatViewModel)
-    viewModelOf(::ConversationsViewModel)
-}
+        // Use Cases
+        factory { ObserveSessionsUseCase(get()) }
+        factory { ObserveMessagesUseCase(get()) }
+        factory { SendMessageUseCase(get()) }
+        factory { CreateConversationUseCase(get()) }
+        factory { DeleteConversationUseCase(get()) }
+        factory { UpdateConversationTitleUseCase(get()) }
+        factory { RefreshSessionsUseCase(get()) }
+        factory { RefreshMessagesUseCase(get()) }
+        factory { SyncPendingMessagesUseCase(get()) }
 
-val appModules = listOf(
-    coreModule,
-    apiModule,
-    repositoryModule,
-    useCaseModule,
-    viewModelModule
-)
+        // ViewModels
+        viewModel {
+            ChatViewModel(
+                observeMessages = get(),
+                sendMessageUseCase = get(),
+                refreshMessages = get(),
+                syncPendingMessages = get(),
+            )
+        }
+
+        viewModel {
+            ConversationsViewModel(
+                observeSessions = get(),
+                refreshSessions = get(),
+                createConversation = get(),
+                deleteConversation = get(),
+                updateConversationTitle = get(),
+                syncPendingMessages = get(),
+            )
+        }
+    }

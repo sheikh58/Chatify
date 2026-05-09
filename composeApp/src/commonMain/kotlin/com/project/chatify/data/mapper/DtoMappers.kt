@@ -13,7 +13,7 @@ fun ChatMessageDto.toDomain(): ChatMessage {
         sessionId = sessionId,
         message = message,
         role = MessageRole.valueOf(role.uppercase()),
-        timestamp = timestamp
+        timestamp = timestamp,
     )
 }
 
@@ -22,7 +22,7 @@ fun ChatSessionDto.toDomain(): ChatSession {
         id = id,
         title = title,
         lastMessage = lastMessage,
-        createdAt = createdAt
+        createdAt = createdAt,
     )
 }
 

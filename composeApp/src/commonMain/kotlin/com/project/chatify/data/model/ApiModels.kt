@@ -9,7 +9,7 @@ data class ChatMessageDto(
     @SerialName("sessionId") val sessionId: String,
     @SerialName("message") val message: String,
     @SerialName("role") val role: String,
-    @SerialName("timestamp") val timestamp: Long
+    @SerialName("timestamp") val timestamp: Long,
 )
 
 @Serializable
@@ -17,12 +17,14 @@ data class ChatSessionDto(
     @SerialName("id") val id: String,
     @SerialName("title") val title: String,
     @SerialName("lastMessage") val lastMessage: String? = null,
-    @SerialName("createdAt") val createdAt: Long
+    @SerialName("createdAt") val createdAt: Long,
 )
 
 @Serializable
 data class SaveMessageRequest(
+    @SerialName("id") val id: String? = null,
     @SerialName("sessionId") val sessionId: String,
     @SerialName("message") val message: String,
-    @SerialName("role") val role: String
+    @SerialName("role") val role: String,
+    @SerialName("timestamp") val timestamp: Long? = null,
 )
