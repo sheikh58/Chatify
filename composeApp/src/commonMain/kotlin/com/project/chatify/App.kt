@@ -10,25 +10,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.project.chatify.di.appModules
 import com.project.chatify.presentation.SplashScreen
 import com.project.chatify.presentation.screen.ConversationsListScreen
 import com.project.chatify.presentation.screen.MessagesScreen
 import com.project.chatify.presentation.viewmodel.ChatViewModel
 import com.project.chatify.presentation.viewmodel.ConversationsViewModel
-import org.koin.compose.KoinApplication
 import org.koin.compose.viewmodel.koinViewModel
 import com.project.chatify.utils.PlatformBackHandler
 
 @Composable
 fun App() {
-    KoinApplication(application = {
-        modules(appModules)
-    }) {
-        MaterialTheme {
-            Surface(modifier = Modifier.fillMaxSize()) {
-                ChatAppNavHost()
-            }
+    MaterialTheme {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            ChatAppNavHost()
         }
     }
 }
@@ -46,7 +40,7 @@ private fun ChatAppNavHost() {
         return
     }
 
-    when (val screen = currentScreen) {
+    when (currentScreen) {
         is Screen.ConversationsList -> {
             val viewModel = koinViewModel<ConversationsViewModel>()
 

@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.sqldelight)
     kotlin("plugin.serialization") version "2.3.20"
 }
 
@@ -34,7 +35,8 @@ kotlin {
             implementation(libs.koin.android)
             implementation(libs.koin.androidx.compose)
             implementation(libs.kotlinx.coroutines.android)
-
+            implementation(libs.androidx.work.runtime)
+            implementation(libs.sqldelight.android.driver)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -52,20 +54,20 @@ kotlin {
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.ktor.client.logging)
-            
             // Kotlin Serialization
             implementation(libs.kotlinx.serialization.json)
-            
             // Koin
             implementation(libs.koin.core)
             implementation(libs.koin.compose.viewmodel)
-            implementation(libs.koin.compose.viewmodel)
-            
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)
+            // SQLDelight
+            implementation(libs.sqldelight.coroutines)
+            implementation(libs.sqldelight.runtime)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+            implementation(libs.sqldelight.native.driver)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -100,10 +102,17 @@ android {
     }
 }
 
+sqldelight {
+    databases {
+        create("ChatifyDatabase") {
+            packageName.set("com.project.chatify.database")
+        }
+    }
+}
+
 dependencies {
     debugImplementation(libs.compose.uiTooling)
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test:runner:1.5.2")
     androidTestImplementation("androidx.test:rules:1.5.0")
 }
-

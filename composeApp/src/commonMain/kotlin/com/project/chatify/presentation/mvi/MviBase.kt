@@ -28,8 +28,8 @@ abstract class MviViewModel<S : MviState, E : MviEvent> : ViewModel() {
         _state.value = _state.value.reducer()
     }
 
-    protected fun launchWithScope(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
+    protected fun launchWithScope(block: suspend () -> Unit): kotlinx.coroutines.Job {
+        return viewModelScope.launch { block() }
     }
 
     abstract fun onEvent(event: E)

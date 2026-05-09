@@ -48,8 +48,15 @@ var src_default = {
        const body = await request.json()
 
        const sessionId = body.sessionId ?? crypto.randomUUID()
-       const messageId = crypto.randomUUID()
-       const timestamp = Date.now()
+       const messageId = body.id ?? crypto.randomUUID()
+       const timestamp = body.timestamp ?? Date.now()
+
+       // ✅ Check if message already exists to prevent duplicate AI triggers
+       const { results: existingMessages } = await env.DB.prepare(
+         "SELECT id FROM messages WHERE id = ?"
+       ).bind(messageId).all()
+
+       const isNewMessage = existingMessages.length === 0
 
        // ✅ 1. Create session ONLY if not exists (DO NOT UPDATE createdAt)
        await env.DB.prepare(
@@ -62,19 +69,21 @@ var src_default = {
          timestamp
        ).run()
 
-       // ✅ 2. Insert message FIRST (source of truth)
-       await env.DB.prepare(
-         `INSERT INTO messages (id, sessionId, message, role, timestamp)
-          VALUES (?, ?, ?, ?, ?)`
-       ).bind(
-         messageId,
-         sessionId,
-         body.message,
-         body.role,
-         timestamp
-       ).run()
+       // ✅ 2. Insert message (Deduplicated via check above)
+       if (isNewMessage) {
+         await env.DB.prepare(
+           `INSERT INTO messages (id, sessionId, message, role, timestamp)
+            VALUES (?, ?, ?, ?, ?)`
+         ).bind(
+           messageId,
+           sessionId,
+           body.message,
+           body.role,
+           timestamp
+         ).run()
+       }
 
-        // ✅ 3. Update session AFTER message success
+        // ✅ 3. Update session last message
         await env.DB.prepare(
           `UPDATE chat_sessions
            SET lastMessage = ?
@@ -84,9 +93,9 @@ var src_default = {
           sessionId
         ).run()
 
-        // ✅ 4. Call Cloudflare Workers AI
-        if (body.role === 'user') {
-          console.log("🤖 [CLOUDFLARE AI] Calling LLM")
+        // ✅ 4. Call Cloudflare Workers AI ONLY if it's a NEW USER message
+        if (isNewMessage && body.role === 'user') {
+          console.log("🤖 [CLOUDFLARE AI] Calling LLM for NEW message")
           
           // Get FULL conversation history INCLUDING YOUR LATEST MESSAGE
           const { results: history } = await env.DB.prepare(
@@ -183,44 +192,20 @@ var src_default = {
 
               console.log("🤖 [STREAM] Calling Cloudflare AI with stream")
               
-              // Call AI with STREAMING enabled
+              // Call AI NORMAL first
               const aiResponse = await env.AI.run(
                 "@cf/meta/llama-3-8b-instruct",
                 { 
                   messages,
-                  stream: true
+                  stream: false
                 }
               )
 
-              // Stream tokens to client
-              let fullMessage = ""
-              for await (const chunk of aiResponse) {
-                if (chunk.response) {
-                  controller.enqueue(`data: ${JSON.stringify({ token: chunk.response })}\n\n`)
-                  fullMessage += chunk.response
-                }
-              }
+              // ✅ Send full response
+              controller.enqueue(aiResponse.response)
+              console.log("🌊 [STREAM] Completed")
 
-              // Stream complete
-              controller.enqueue(`data: [DONE]\n\n`)
-              console.log("🌊 [STREAM] Completed. Total tokens:", fullMessage.length)
-
-              // Save complete message to database
-              const aiMessageId = crypto.randomUUID()
-              const aiTimestamp = Date.now()
-              
-              await env.DB.prepare(
-                `INSERT INTO messages (id, sessionId, message, role, timestamp)
-                 VALUES (?, ?, ?, ?, ?)`
-              ).bind(
-                aiMessageId,
-                sessionId,
-                fullMessage,
-                'assistant',
-                aiTimestamp
-              ).run()
-
-              console.log("💾 [STREAM] Saved complete AI response to database")
+              console.log("💾 [STREAM] Not saving - already saved from /save endpoint")
               
             } catch (error) {
               console.error("❌ [STREAM] Failed:", error)

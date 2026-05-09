@@ -2,19 +2,11 @@ package com.project.chatify.presentation.viewmodel
 
 import com.project.chatify.domain.model.ChatMessage
 import com.project.chatify.domain.model.ChatSession
-import com.project.chatify.domain.usecase.CreateConversationUseCase
-import com.project.chatify.domain.usecase.GetChatHistoryUseCase
-import com.project.chatify.domain.usecase.GetChatSessionsUseCase
-import com.project.chatify.domain.usecase.SendMessageUseCase
-import com.project.chatify.domain.usecase.DeleteConversationUseCase
-import com.project.chatify.domain.usecase.UpdateConversationTitleUseCase
+import com.project.chatify.domain.usecase.*
 import com.project.chatify.presentation.mvi.MviEvent
 import com.project.chatify.presentation.mvi.MviState
 import com.project.chatify.presentation.mvi.MviViewModel
-import io.ktor.client.HttpClient
-import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
-import kotlin.time.Clock
+import kotlinx.coroutines.Job
 
 // ==============================
 // CHAT SCREEN
@@ -26,6 +18,7 @@ data class ChatScreenState(
     val inputText: String = "",
     val isLoading: Boolean = false,
     val isSending: Boolean = false,
+    val isSyncing: Boolean = false,
     val error: String? = null
 ) : MviState
 
@@ -33,13 +26,18 @@ sealed class ChatScreenEvent : MviEvent {
     data class LoadMessages(val sessionId: String) : ChatScreenEvent()
     data class InputChanged(val text: String) : ChatScreenEvent()
     object SendMessage : ChatScreenEvent()
+    object RefreshMessages : ChatScreenEvent()
     object ClearError : ChatScreenEvent()
 }
 
 class ChatViewModel(
-    private val getChatHistoryUseCase: GetChatHistoryUseCase,
-    private val sendMessageUseCase: SendMessageUseCase
+    private val observeMessages: ObserveMessagesUseCase,
+    private val sendMessageUseCase: SendMessageUseCase,
+    private val refreshMessages: RefreshMessagesUseCase,
+    private val syncPendingMessages: SyncPendingMessagesUseCase
 ) : MviViewModel<ChatScreenState, ChatScreenEvent>() {
+
+    private var messagesJob: Job? = null
 
     override fun createInitialState() = ChatScreenState()
 
@@ -48,24 +46,40 @@ class ChatViewModel(
             is ChatScreenEvent.LoadMessages -> loadMessages(event.sessionId)
             is ChatScreenEvent.InputChanged -> updateInput(event.text)
             ChatScreenEvent.SendMessage -> sendMessage()
+            ChatScreenEvent.RefreshMessages -> triggerRefresh()
             ChatScreenEvent.ClearError -> clearError()
         }
     }
 
     private fun loadMessages(sessionId: String) {
-        updateState { copy(sessionId = sessionId, isLoading = true, error = null) }
+        // Prevent loading if it's already the active session
+        if (state.value.sessionId == sessionId && messagesJob?.isActive == true) return
 
+        updateState { copy(sessionId = sessionId, isLoading = true, messages = emptyList()) }
+
+        messagesJob?.cancel()
+        messagesJob = launchWithScope {
+            observeMessages(sessionId).collect { messages ->
+                updateState { copy(messages = messages, isLoading = false) }
+            }
+        }
+        
+        // Initial refresh from remote
+        triggerRefresh()
+    }
+
+    private fun triggerRefresh() {
+        val sessionId = state.value.sessionId
+        if (sessionId.isBlank()) return
+        
         launchWithScope {
-            val result = getChatHistoryUseCase(sessionId)
-
-            result.fold(
-                onSuccess = { messages ->
-                    updateState { copy(messages = messages, isLoading = false, error = null) }
-                },
-                onFailure = { error ->
-                    updateState { copy(isLoading = false, error = error.message) }
-                }
-            )
+            updateState { copy(isSyncing = true) }
+            try {
+                syncPendingMessages()
+                refreshMessages(sessionId)
+            } finally {
+                updateState { copy(isSyncing = false) }
+            }
         }
     }
 
@@ -75,112 +89,23 @@ class ChatViewModel(
 
     private fun sendMessage() {
         val currentState = state.value
-        if (currentState.inputText.isBlank() || currentState.isSending) return
+        if (currentState.inputText.isBlank() || currentState.sessionId.isBlank()) return
 
         val messageText = currentState.inputText
-        println("💬 [CHAT] Send button clicked: $messageText")
-
-        // ✅ Show message INSTANTLY before API call
-        val userMessage = ChatMessage(
-            id = "pending-${kotlin.time.Clock.System.now().toEpochMilliseconds()}",
-            sessionId = currentState.sessionId,
-            message = messageText,
-            role = com.project.chatify.domain.model.MessageRole.USER,
-            timestamp = kotlin.time.Clock.System.now().toEpochMilliseconds()
-        )
-
-        updateState { 
-            copy(
-                inputText = "", 
-                isSending = true,
-                messages = messages + userMessage
-            ) 
-        }
+        updateState { copy(inputText = "", isSending = true, error = null) }
 
         launchWithScope {
-            println("🔄 [CHAT] Calling API to send message")
             val result = sendMessageUseCase(currentState.sessionId, messageText)
-
-            result.fold(
-                onSuccess = { savedMessage ->
-                    println("✅ [CHAT] Message sent successfully: ${savedMessage.id}")
-                    
-                    // Replace pending message with saved one
-                    updateState {
-                        val newMessages = messages.dropLast(1) + savedMessage
-                        copy(messages = newMessages)
-                    }
-
-                    // ✅ REAL TIME LIVE AI STREAMING
-                    launchWithScope {
-                        println("🌊 [STREAM] Opening real time stream connection")
-
-                        // Add empty AI message that will stream live
-                        val aiMessageId = "streaming-${Clock.System.now().toEpochMilliseconds()}"
-                        var streamingMessage = ChatMessage(
-                            id = aiMessageId,
-                            sessionId = currentState.sessionId,
-                            message = "",
-                            role = com.project.chatify.domain.model.MessageRole.ASSISTANT,
-                            timestamp = Clock.System.now().toEpochMilliseconds()
-                        )
-
-                        updateState {
-                            copy(messages = messages + streamingMessage, isSending = false)
-                        }
-
-                        var fullResponse = ""
-
-                        try {
-                            val client = HttpClient()
-                            
-                            val fullText = client.get("https://chatify-api.sheikhrehman5870.workers.dev/chat/stream/${currentState.sessionId}") {
-                            }.bodyAsText()
-                            
-                            // Simulate typing animation
-                            for (i in 1..fullText.length) {
-                                kotlinx.coroutines.delay(20)
-                                streamingMessage = streamingMessage.copy(message = fullText.substring(0, i))
-                                updateState {
-                                    val updated = messages.dropLast(1) + streamingMessage
-                                    copy(messages = updated)
-                                }
-                            }
-
-                            // Final complete message
-                            val finalMessage = streamingMessage.copy(message = fullText)
-                            updateState {
-                                val final = messages.dropLast(1) + finalMessage
-                                copy(messages = final)
-                            }
-
-                            println("✅ [STREAM] Real time streaming completed successfully")
-
-                        } catch (e: Exception) {
-                            println("❌ [STREAM] Failed: ${e.message}")
-                            
-                            // Fallback: remove streaming message and refresh
-                            updateState {
-                                copy(messages = messages.dropLast(1), isSending = false)
-                            }
-                        }
-                    }
-                },
-                onFailure = { error ->
-                    println("❌ [CHAT] FAILED to send message: ${error.message}")
-                    println("❌ [CHAT] Restoring input text: $messageText")
-                    
-                    // Remove pending message and restore input
-                    updateState {
-                        copy(
-                            messages = messages.dropLast(1),
-                            inputText = messageText, 
-                            isSending = false, 
-                            error = error.message
-                        )
-                    }
+            result.onFailure { e ->
+                updateState {
+                    copy(
+                        error = e.message ?: "Unable to send message",
+                        isSending = false,
+                        inputText = messageText
+                    )
                 }
-            )
+            }
+            updateState { copy(isSending = false) }
         }
     }
 
@@ -208,38 +133,58 @@ sealed class ConversationsEvent : MviEvent {
 }
 
 class ConversationsViewModel(
-    private val getChatSessionsUseCase: GetChatSessionsUseCase,
-    private val createConversationUseCase: CreateConversationUseCase,
-    private val deleteConversationUseCase: DeleteConversationUseCase,
-    private val updateConversationTitleUseCase: UpdateConversationTitleUseCase
+    private val observeSessions: ObserveSessionsUseCase,
+    private val refreshSessions: RefreshSessionsUseCase,
+    private val createConversation: CreateConversationUseCase,
+    private val deleteConversation: DeleteConversationUseCase,
+    private val updateConversationTitle: UpdateConversationTitleUseCase,
+    private val syncPendingMessages: SyncPendingMessagesUseCase
 ) : MviViewModel<ConversationsState, ConversationsEvent>() {
+
+    private var sessionsJob: Job? = null
 
     override fun createInitialState() = ConversationsState()
 
     override fun onEvent(event: ConversationsEvent) {
         when (event) {
-            ConversationsEvent.LoadSessions,
-            ConversationsEvent.Refresh -> loadSessions()
-
+            ConversationsEvent.LoadSessions -> startObservingSessions()
+            ConversationsEvent.Refresh -> triggerRefresh()
             is ConversationsEvent.SelectSession -> selectSession(event.sessionId)
             ConversationsEvent.ClearSelection -> clearSelection()
         }
     }
 
-    private fun loadSessions() {
+    private fun startObservingSessions() {
+        if (sessionsJob?.isActive == true) return
+
         updateState { copy(isLoading = true, error = null) }
 
-        launchWithScope {
-            val result = getChatSessionsUseCase()
+        sessionsJob = launchWithScope {
+            // First, sync any pending offline changes
+            try {
+                syncPendingChanges()
+            } catch (e: Exception) {
+                println("⚠️ [VM] Initial sync failed: ${e.message}")
+            }
 
-            result.fold(
-                onSuccess = { sessions ->
-                    updateState { copy(sessions = sessions, isLoading = false, error = null) }
-                },
-                onFailure = { error ->
-                    updateState { copy(isLoading = false, error = error.message) }
-                }
-            )
+            observeSessions().collect { sessions ->
+                updateState { copy(sessions = sessions, isLoading = false) }
+            }
+        }
+        
+        triggerRefresh()
+    }
+
+    private fun syncPendingChanges() {
+        launchWithScope {
+            syncPendingMessages()
+        }
+    }
+
+    private fun triggerRefresh() {
+        launchWithScope {
+            syncPendingMessages()
+            refreshSessions()
         }
     }
 
@@ -253,47 +198,28 @@ class ConversationsViewModel(
 
     fun deleteSession(sessionId: String, onComplete: () -> Unit) {
         launchWithScope {
-            deleteConversationUseCase(sessionId).onSuccess {
-                onComplete()
-                onEvent(ConversationsEvent.Refresh)
-            }
+            deleteConversation(sessionId)
+            onComplete()
         }
     }
 
     fun renameSession(sessionId: String, newTitle: String, onComplete: () -> Unit) {
         launchWithScope {
-            updateConversationTitleUseCase(sessionId, newTitle).onSuccess {
-                onComplete()
-                onEvent(ConversationsEvent.Refresh)
-            }
+            updateConversationTitle(sessionId, newTitle)
+            onComplete()
         }
     }
 
     fun createNewSession(onSuccess: (sessionId: String) -> Unit) {
-        println("✅ [FAB BUTTON] Click received, calling createNewSession()")
-
         updateState { copy(isLoading = true) }
 
         launchWithScope {
-            println("🔄 [FAB BUTTON] Calling API to create new session")
-
-            val result = createConversationUseCase()
-
-            result.fold(
-                onSuccess = { session ->
-                    println("✅ [FAB BUTTON] Session created successfully: ${session.id}")
-                    println("✅ [FAB BUTTON] Navigating to Messages screen")
-
-                    updateState { copy(isLoading = false) }
-                    onSuccess(session.id)
-                },
-                onFailure = { error ->
-                    println("❌ [FAB BUTTON] FAILED: ${error.message}")
-                    println("❌ [FAB BUTTON] Stacktrace: ${error.stackTraceToString()}")
-
-                    updateState { copy(isLoading = false, error = error.message) }
-                }
-            )
+            createConversation("New Chat").onSuccess { session ->
+                updateState { copy(isLoading = false) }
+                onSuccess(session.id)
+            }.onFailure {
+                updateState { copy(isLoading = false, error = "Failed to create session") }
+            }
         }
     }
 }

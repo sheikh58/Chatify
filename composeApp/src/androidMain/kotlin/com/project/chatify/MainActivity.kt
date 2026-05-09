@@ -15,8 +15,12 @@ class MainActivity : ComponentActivity() {
 
         // Initialize Koin dependency injection
         if (org.koin.core.context.GlobalContext.getOrNull() == null) {
-            initKoin( context = this)
+            initKoin(context = this)
         }
+
+        // Start periodic WorkManager sync
+        val syncService = com.project.chatify.sync.PendingSyncService()
+        syncService.startPeriodicSync(this)
 
         setContent {
             App()

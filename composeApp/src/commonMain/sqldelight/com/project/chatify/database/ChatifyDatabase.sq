@@ -1,0 +1,70 @@
+CREATE TABLE ChatSessionEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    lastMessage TEXT,
+    createdAt INTEGER NOT NULL,
+    pendingSync INTEGER NOT NULL DEFAULT 0,
+    pendingDelete INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE ChatMessageEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    sessionId TEXT NOT NULL,
+    message TEXT NOT NULL,
+    role TEXT NOT NULL,
+    timestamp INTEGER NOT NULL,
+    pendingSync INTEGER NOT NULL DEFAULT 1,
+    isFailed INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (sessionId) REFERENCES ChatSessionEntity(id)
+);
+
+selectAllSessions:
+SELECT * FROM ChatSessionEntity WHERE pendingDelete = 0 ORDER BY createdAt DESC;
+
+selectSessionById:
+SELECT * FROM ChatSessionEntity WHERE id = ?;
+
+selectMessagesForSession:
+SELECT * FROM ChatMessageEntity WHERE sessionId = ? ORDER BY timestamp ASC;
+
+insertSession:
+INSERT OR REPLACE INTO ChatSessionEntity(id, title, lastMessage, createdAt, pendingSync, pendingDelete) VALUES (?, ?, ?, ?, ?, ?);
+
+updateSessionTitle:
+UPDATE ChatSessionEntity SET title = ?, pendingSync = 1 WHERE id = ?;
+
+updateSession:
+UPDATE ChatSessionEntity SET title = ?, lastMessage = ? WHERE id = ?;
+
+markSessionDeleted:
+UPDATE ChatSessionEntity SET pendingDelete = 1 WHERE id = ?;
+
+deleteSession:
+DELETE FROM ChatSessionEntity WHERE id = ?;
+
+deleteMessagesForSession:
+DELETE FROM ChatMessageEntity WHERE sessionId = ?;
+
+insertMessage:
+INSERT OR REPLACE INTO ChatMessageEntity(id, sessionId, message, role, timestamp, pendingSync, isFailed) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+markMessageSynced:
+UPDATE ChatMessageEntity SET pendingSync = 0, isFailed = 0 WHERE id = ?;
+
+markMessageFailed:
+UPDATE ChatMessageEntity SET isFailed = 1 WHERE id = ?;
+
+resetMessageFailedStatus:
+UPDATE ChatMessageEntity SET isFailed = 0 WHERE id = ?;
+
+selectPendingMessages:
+SELECT * FROM ChatMessageEntity WHERE pendingSync = 1;
+
+markSessionSynced:
+UPDATE ChatSessionEntity SET pendingSync = 0 WHERE id = ?;
+
+selectPendingSessions:
+SELECT * FROM ChatSessionEntity WHERE pendingSync = 1 AND pendingDelete = 0;
+
+selectDeletedSessions:
+SELECT * FROM ChatSessionEntity WHERE pendingDelete = 1;
