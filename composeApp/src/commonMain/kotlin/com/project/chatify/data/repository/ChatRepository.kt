@@ -16,10 +16,13 @@ interface ChatRepository {
     fun getMessagesFlow(sessionId: String): Flow<List<ChatMessage>>
 
     /**
-     * Sends a message to the specified session. 
+     * Sends a message to the specified session.
      * Handles local persistence, automatic naming, and remote synchronization.
      */
-    suspend fun sendMessage(sessionId: String, messageText: String): ChatMessage
+    suspend fun sendMessage(
+        sessionId: String,
+        messageText: String,
+    ): ChatMessage
 
     /**
      * Creates a new chat session.
@@ -29,7 +32,10 @@ interface ChatRepository {
     /**
      * Renames an existing session.
      */
-    suspend fun renameSession(sessionId: String, newTitle: String)
+    suspend fun renameSession(
+        sessionId: String,
+        newTitle: String,
+    )
 
     /**
      * Deletes a session and all its associated messages.

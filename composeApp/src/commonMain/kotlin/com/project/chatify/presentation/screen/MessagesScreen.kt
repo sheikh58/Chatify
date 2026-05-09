@@ -2,7 +2,6 @@ package com.project.chatify.presentation.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,7 +32,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,10 +49,10 @@ import kotlinx.coroutines.delay
 fun MessagesScreen(
     sessionId: String,
     viewModel: ChatViewModel,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
-    
+
     // Keep track of which messages have already been animated to avoid re-animating on scroll/recomposition.
     // We use remember(sessionId) to ensure a fresh "warm-up" phase whenever a chat is opened.
     var animatedMessageIds by remember(sessionId) { mutableStateOf(setOf<String>()) }
@@ -87,12 +85,12 @@ fun MessagesScreen(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .navigationBarsPadding()
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .imePadding()
+                .navigationBarsPadding(),
     ) {
-
         // ✅ Top Bar with Back Button
         TopAppBar(
             title = { Text("Chat") },
@@ -101,14 +99,15 @@ fun MessagesScreen(
                     Icon(Icons.AutoMirrored.Default.ArrowBack, contentDescription = "Back")
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
+            colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                ),
         )
         if (state.isLoading) {
             Box(
                 modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
             }
@@ -117,11 +116,11 @@ fun MessagesScreen(
 
         LazyColumn(
             modifier = Modifier.weight(1f).padding(16.dp),
-            reverseLayout = true
+            reverseLayout = true,
         ) {
             items(
                 items = state.messages.reversed(),
-                key = { it.id }
+                key = { it.id },
             ) { message ->
                 val isAssistant = message.role == MessageRole.ASSISTANT
                 val shouldAnimate = isHistoryInitialized && isAssistant && !animatedMessageIds.contains(message.id)
@@ -136,26 +135,26 @@ fun MessagesScreen(
                         // Mark as animated so it doesn't trigger again on scroll/recomposition
                         animatedMessageIds = animatedMessageIds + message.id
                     },
-                    onRetry = { viewModel.onEvent(ChatScreenEvent.RefreshMessages) }
+                    onRetry = { viewModel.onEvent(ChatScreenEvent.RefreshMessages) },
                 )
             }
         }
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             OutlinedTextField(
                 value = state.inputText,
                 onValueChange = { viewModel.onEvent(ChatScreenEvent.InputChanged(it)) },
                 modifier = Modifier.weight(1f).padding(end = 8.dp),
                 placeholder = { Text("Type a message...") },
-                maxLines = 3
+                maxLines = 3,
             )
 
             IconButton(
                 onClick = { viewModel.onEvent(ChatScreenEvent.SendMessage) },
-                enabled = state.inputText.isNotBlank() && !state.isSending
+                enabled = state.inputText.isNotBlank() && !state.isSending,
             ) {
                 if (state.isSending) {
                     CircularProgressIndicator(modifier = Modifier.padding(8.dp))
@@ -173,7 +172,7 @@ fun TypingText(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
     color: Color = Color.Unspecified,
-    onAnimationFinished: () -> Unit = {}
+    onAnimationFinished: () -> Unit = {},
 ) {
     var displayedText by remember { mutableStateOf("") }
 
@@ -193,7 +192,7 @@ fun TypingText(
         text = displayedText,
         modifier = modifier,
         style = style,
-        color = color
+        color = color,
     )
 }
 
@@ -205,37 +204,41 @@ private fun ChatBubble(
     isSyncing: Boolean = false,
     animate: Boolean = false,
     onAnimationFinished: () -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
+        horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
     ) {
         Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(
-                    if (isUser)
-                        MaterialTheme.colorScheme.primaryContainer
-                    else
-                        MaterialTheme.colorScheme.surfaceVariant
-                )
-                .padding(12.dp)
+            modifier =
+                Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (isUser) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                    )
+                    .padding(12.dp),
         ) {
             if (animate && !isUser) {
                 TypingText(
                     text = message,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyLarge,
-                    onAnimationFinished = onAnimationFinished
+                    onAnimationFinished = onAnimationFinished,
                 )
             } else {
                 Text(
                     text = message,
-                    color = if (isUser)
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    color =
+                        if (isUser) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
             }
         }
@@ -245,17 +248,17 @@ private fun ChatBubble(
                 isSyncing && isFailed -> {
                     Row(
                         modifier = Modifier.padding(top = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.padding(end = 4.dp).size(12.dp),
                             strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
                         )
                         Text(
                             text = "Retrying...",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -264,9 +267,10 @@ private fun ChatBubble(
                         text = "Failed to sync. Tap to retry",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier
-                            .padding(top = 2.dp)
-                            .clickable { onRetry() }
+                        modifier =
+                            Modifier
+                                .padding(top = 2.dp)
+                                .clickable { onRetry() },
                     )
                 }
             }

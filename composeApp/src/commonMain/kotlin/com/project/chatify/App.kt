@@ -15,8 +15,8 @@ import com.project.chatify.presentation.screen.ConversationsListScreen
 import com.project.chatify.presentation.screen.MessagesScreen
 import com.project.chatify.presentation.viewmodel.ChatViewModel
 import com.project.chatify.presentation.viewmodel.ConversationsViewModel
-import org.koin.compose.viewmodel.koinViewModel
 import com.project.chatify.utils.PlatformBackHandler
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun App() {
@@ -55,7 +55,7 @@ private fun ChatAppNavHost() {
                         selectedSessionId = newSessionId
                         currentScreen = Screen.Messages
                     }
-                }
+                },
             )
         }
 
@@ -75,7 +75,7 @@ private fun ChatAppNavHost() {
                     onBackClick = {
                         currentScreen = Screen.ConversationsList
                         selectedSessionId = null
-                    }
+                    },
                 )
             }
         }
@@ -84,6 +84,7 @@ private fun ChatAppNavHost() {
 
 private sealed interface Screen {
     object ConversationsList : Screen
+
     object Messages : Screen
 }
 

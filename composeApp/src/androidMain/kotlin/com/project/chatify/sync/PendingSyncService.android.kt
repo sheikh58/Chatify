@@ -11,9 +11,9 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.project.chatify.data.repository.ChatRepository
 import kotlinx.coroutines.runBlocking
-import java.util.concurrent.TimeUnit
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import java.util.concurrent.TimeUnit
 
 actual class PendingSyncService : KoinComponent {
     private val repo: ChatRepository by inject()
@@ -33,28 +33,29 @@ actual class PendingSyncService : KoinComponent {
     }
 
     fun startPeriodicSync(context: Context) {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
+        val constraints =
+            Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
 
-        val syncRequest = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
-            .build()
+        val syncRequest =
+            PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(constraints)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+                .build()
 
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             "pending_message_sync",
             ExistingPeriodicWorkPolicy.KEEP,
-            syncRequest
+            syncRequest,
         )
     }
 }
 
 class SyncWorker(
     context: Context,
-    params: WorkerParameters
+    params: WorkerParameters,
 ) : CoroutineWorker(context, params), KoinComponent {
-
     private val repo: ChatRepository by inject()
 
     override suspend fun doWork(): Result {

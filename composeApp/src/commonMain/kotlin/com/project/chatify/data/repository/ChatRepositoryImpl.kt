@@ -20,9 +20,8 @@ import kotlinx.coroutines.withContext
 
 class ChatRepositoryImpl(
     private val sqlDriver: SqlDriver,
-    private val apiService: ChatApiService
+    private val apiService: ChatApiService,
 ) : ChatRepository {
-
     private val database: ChatifyDatabase by lazy {
         ChatifyDatabase(sqlDriver)
     }
@@ -41,7 +40,10 @@ class ChatRepositoryImpl(
             .map { list -> list.map { it.toDomain() } }
     }
 
-    override suspend fun sendMessage(sessionId: String, messageText: String): ChatMessage {
+    override suspend fun sendMessage(
+        sessionId: String,
+        messageText: String,
+    ): ChatMessage {
         return withContext(Dispatchers.Default) {
             val userMessageId = generateId()
             val now = currentTimeMillis()
@@ -55,30 +57,32 @@ class ChatRepositoryImpl(
                     role = MessageRole.USER.name,
                     timestamp = now,
                     pendingSync = 1,
-                    isFailed = 0
+                    isFailed = 0,
                 )
 
                 // 2. Automatic Session Naming: Update title if it's default
                 val existingSession = queries.selectSessionById(sessionId).executeAsOneOrNull()
                 val currentTitle = existingSession?.title ?: "New Chat"
 
-                val updatedTitle = if (currentTitle == "New Chat" || currentTitle == "Chat" || currentTitle.isBlank()) {
-                    val words = messageText.trim().split("\\s+".toRegex()).take(5)
-                    val generatedTitle = words.joinToString(" ").let {
-                        if (it.length > 30) it.take(27) + "..." else it
-                    }.ifBlank { "Chat" }
+                val updatedTitle =
+                    if (currentTitle == "New Chat" || currentTitle == "Chat" || currentTitle.isBlank()) {
+                        val words = messageText.trim().split("\\s+".toRegex()).take(5)
+                        val generatedTitle =
+                            words.joinToString(" ").let {
+                                if (it.length > 30) it.take(27) + "..." else it
+                            }.ifBlank { "Chat" }
 
-                    queries.updateSessionTitle(generatedTitle, sessionId)
-                    generatedTitle
-                } else {
-                    currentTitle
-                }
+                        queries.updateSessionTitle(generatedTitle, sessionId)
+                        generatedTitle
+                    } else {
+                        currentTitle
+                    }
 
                 // Update session's last message locally
                 queries.updateSession(
                     title = updatedTitle,
                     lastMessage = messageText,
-                    id = sessionId
+                    id = sessionId,
                 )
             }
 
@@ -86,7 +90,7 @@ class ChatRepositoryImpl(
             try {
                 // The API call saves the message and triggers AI response on the server
                 val response = apiService.sendMessage(sessionId, messageText, userMessageId, now)
-                
+
                 database.transaction {
                     // If the response role is assistant, we insert it immediately.
                     if (response.role.lowercase() == "assistant") {
@@ -97,7 +101,7 @@ class ChatRepositoryImpl(
                             role = MessageRole.ASSISTANT.name,
                             timestamp = response.timestamp,
                             pendingSync = 0,
-                            isFailed = 0
+                            isFailed = 0,
                         )
                     }
 
@@ -117,7 +121,7 @@ class ChatRepositoryImpl(
                 message = messageText,
                 role = MessageRole.USER,
                 timestamp = now,
-                pendingSync = true
+                pendingSync = true,
             )
         }
     }
@@ -133,7 +137,7 @@ class ChatRepositoryImpl(
                 lastMessage = null,
                 createdAt = now,
                 pendingSync = 1,
-                pendingDelete = 0
+                pendingDelete = 0,
             )
 
             ChatSession(id = id, title = title, createdAt = now)
@@ -144,7 +148,7 @@ class ChatRepositoryImpl(
         withContext(Dispatchers.Default) {
             // Soft delete locally first
             queries.markSessionDeleted(sessionId)
-            
+
             // Attempt remote delete
             apiService.deleteSession(sessionId).onSuccess {
                 database.transaction {
@@ -157,11 +161,14 @@ class ChatRepositoryImpl(
         }
     }
 
-    override suspend fun renameSession(sessionId: String, newTitle: String) {
+    override suspend fun renameSession(
+        sessionId: String,
+        newTitle: String,
+    ) {
         withContext(Dispatchers.Default) {
             // Update locally and mark as pending sync
             queries.updateSessionTitle(newTitle, sessionId)
-            
+
             // Attempt remote update
             apiService.updateSessionTitle(sessionId, newTitle).onSuccess {
                 queries.markSessionSynced(sessionId)
@@ -202,8 +209,8 @@ class ChatRepositoryImpl(
                             sessionId = msg.sessionId,
                             message = msg.message,
                             role = msg.role.lowercase(),
-                            timestamp = msg.timestamp
-                        )
+                            timestamp = msg.timestamp,
+                        ),
                     ).onSuccess {
                         queries.markMessageSynced(msg.id)
                         syncRemoteMessages(msg.sessionId)
@@ -217,37 +224,39 @@ class ChatRepositoryImpl(
         }
     }
 
-    override suspend fun refreshSessions(): Result<Unit> = withContext(Dispatchers.Default) {
-        apiService.getChatSessions().map { sessions ->
-            database.transaction {
-                sessions.forEach { dto ->
-                    val existing = queries.selectSessionById(dto.id).executeAsOneOrNull()
-                    
-                    // Logic to avoid overwriting local changes:
-                    // Only insert/update if the session is not locally deleted and not pending title/creation sync
-                    if (existing == null || (existing.pendingDelete == 0L && existing.pendingSync == 0L)) {
-                        queries.insertSession(
-                            id = dto.id,
-                            title = dto.title,
-                            lastMessage = dto.lastMessage,
-                            createdAt = dto.createdAt,
-                            pendingSync = 0,
-                            pendingDelete = 0
-                        )
+    override suspend fun refreshSessions(): Result<Unit> =
+        withContext(Dispatchers.Default) {
+            apiService.getChatSessions().map { sessions ->
+                database.transaction {
+                    sessions.forEach { dto ->
+                        val existing = queries.selectSessionById(dto.id).executeAsOneOrNull()
+
+                        // Logic to avoid overwriting local changes:
+                        // Only insert/update if the session is not locally deleted and not pending title/creation sync
+                        if (existing == null || (existing.pendingDelete == 0L && existing.pendingSync == 0L)) {
+                            queries.insertSession(
+                                id = dto.id,
+                                title = dto.title,
+                                lastMessage = dto.lastMessage,
+                                createdAt = dto.createdAt,
+                                pendingSync = 0,
+                                pendingDelete = 0,
+                            )
+                        }
                     }
                 }
             }
         }
-    }
 
-    override suspend fun refreshMessages(sessionId: String): Result<Unit> = withContext(Dispatchers.Default) {
-        try {
-            syncRemoteMessages(sessionId)
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
+    override suspend fun refreshMessages(sessionId: String): Result<Unit> =
+        withContext(Dispatchers.Default) {
+            try {
+                syncRemoteMessages(sessionId)
+                Result.success(Unit)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
         }
-    }
 
     private suspend fun syncRemoteMessages(sessionId: String) {
         val remoteResult = apiService.getChatHistory(sessionId)
@@ -270,7 +279,7 @@ class ChatRepositoryImpl(
                             role = dto.role.uppercase(),
                             timestamp = dto.timestamp,
                             pendingSync = 0,
-                            isFailed = 0
+                            isFailed = 0,
                         )
                     }
                 }
@@ -284,7 +293,7 @@ class ChatRepositoryImpl(
                             lastMessage = latestMessage.message,
                             createdAt = existingSession.createdAt,
                             pendingSync = existingSession.pendingSync,
-                            pendingDelete = 0
+                            pendingDelete = 0,
                         )
                     }
                 }
@@ -295,27 +304,30 @@ class ChatRepositoryImpl(
     private fun generateId(): String = randomUUID()
 }
 
-private fun ChatSessionEntity.toDomain() = ChatSession(
-    id = id,
-    title = title,
-    lastMessage = lastMessage,
-    createdAt = createdAt,
-    isPendingSync = pendingSync == 1L || pendingDelete == 1L
-)
+private fun ChatSessionEntity.toDomain() =
+    ChatSession(
+        id = id,
+        title = title,
+        lastMessage = lastMessage,
+        createdAt = createdAt,
+        isPendingSync = pendingSync == 1L || pendingDelete == 1L,
+    )
 
-private fun ChatMessageEntity.toDomain() = ChatMessage(
-    id = id,
-    sessionId = sessionId,
-    message = message,
-    role = try {
-        MessageRole.valueOf(role.uppercase())
-    } catch (_: Exception) {
-        when {
-            role.equals("user", ignoreCase = true) -> MessageRole.USER
-            else -> MessageRole.ASSISTANT
-        }
-    },
-    timestamp = timestamp,
-    pendingSync = pendingSync == 1L,
-    isFailed = isFailed == 1L
-)
+private fun ChatMessageEntity.toDomain() =
+    ChatMessage(
+        id = id,
+        sessionId = sessionId,
+        message = message,
+        role =
+            try {
+                MessageRole.valueOf(role.uppercase())
+            } catch (_: Exception) {
+                when {
+                    role.equals("user", ignoreCase = true) -> MessageRole.USER
+                    else -> MessageRole.ASSISTANT
+                }
+            },
+        timestamp = timestamp,
+        pendingSync = pendingSync == 1L,
+        isFailed = isFailed == 1L,
+    )

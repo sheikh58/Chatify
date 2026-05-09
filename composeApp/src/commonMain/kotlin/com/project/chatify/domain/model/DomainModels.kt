@@ -7,11 +7,12 @@ data class ChatMessage(
     val role: MessageRole,
     val timestamp: Long,
     val pendingSync: Boolean = false,
-    val isFailed: Boolean = false
+    val isFailed: Boolean = false,
 )
 
 enum class MessageRole {
-    USER, ASSISTANT
+    USER,
+    ASSISTANT,
 }
 
 data class ChatSession(
@@ -19,5 +20,5 @@ data class ChatSession(
     val title: String,
     val lastMessage: String? = null,
     val createdAt: Long,
-    val isPendingSync: Boolean = false
+    val isPendingSync: Boolean = false,
 )

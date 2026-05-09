@@ -54,7 +54,10 @@ open class ChatApiService(private val httpClient: HttpClient) {
         }
     }
 
-    open suspend fun updateSessionTitle(sessionId: String, newTitle: String): Result<ChatSessionDto> {
+    open suspend fun updateSessionTitle(
+        sessionId: String,
+        newTitle: String,
+    ): Result<ChatSessionDto> {
         return runCatching {
             httpClient.post("$baseUrl/chat/session/$sessionId/title") {
                 contentType(ContentType.Application.Json)
@@ -67,16 +70,17 @@ open class ChatApiService(private val httpClient: HttpClient) {
         sessionId: String,
         message: String,
         id: String? = null,
-        timestamp: Long? = null
+        timestamp: Long? = null,
     ): ChatMessageDto {
         println("🌐 [API] sendMessage sessionId: $sessionId, id: $id")
-        val request = SaveMessageRequest(
-            id = id,
-            sessionId = sessionId,
-            message = message,
-            role = "user",
-            timestamp = timestamp
-        )
+        val request =
+            SaveMessageRequest(
+                id = id,
+                sessionId = sessionId,
+                message = message,
+                role = "user",
+                timestamp = timestamp,
+            )
         return httpClient.post("$baseUrl/chat/save") {
             contentType(ContentType.Application.Json)
             setBody(request)

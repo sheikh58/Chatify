@@ -8,10 +8,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 interface MviState
+
 interface MviEvent
 
 abstract class MviViewModel<S : MviState, E : MviEvent> : ViewModel() {
-
     protected abstract fun createInitialState(): S
 
     private val _state by lazy {

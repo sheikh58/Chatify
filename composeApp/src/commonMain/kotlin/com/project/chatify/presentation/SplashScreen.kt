@@ -29,7 +29,6 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun SplashScreen(onSplashFinished: () -> Unit) {
-
     var scale by remember { mutableStateOf(0.6f) }
     var alpha by remember { mutableStateOf(0f) }
 
@@ -43,24 +42,25 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
     ) {
         androidx.compose.foundation.layout.Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .scale(scale)
-                .alpha(alpha)
-                .animateContentSize()
+            modifier =
+                Modifier
+                    .scale(scale)
+                    .alpha(alpha)
+                    .animateContentSize(),
         ) {
-
             Icon(
                 painter = painterResource(Res.drawable.ic_chat_bubble),
                 contentDescription = "Chatify",
                 modifier = Modifier.size(96.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
 
             Text(
@@ -68,9 +68,8 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(top = 16.dp)
+                modifier = Modifier.padding(top = 16.dp),
             )
-
         }
     }
 }

@@ -53,7 +53,7 @@ import com.project.chatify.presentation.viewmodel.ConversationsViewModel
 fun ConversationsListScreen(
     viewModel: ConversationsViewModel,
     onSessionClick: (sessionId: String) -> Unit,
-    onNewSessionClick: () -> Unit
+    onNewSessionClick: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
 
@@ -66,26 +66,28 @@ fun ConversationsListScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Conversations") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onNewSessionClick) {
                 Icon(Icons.Default.Add, contentDescription = "New Chat")
             }
-        }
+        },
     ) { paddingValues ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
         ) {
             if (state.isLoading) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator()
                 }
@@ -95,19 +97,19 @@ fun ConversationsListScreen(
             if (state.sessions.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = "No conversations yet\nStart a new chat!",
                         style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                 }
                 return@Scaffold
             }
 
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             ) {
                 items(state.sessions) { session ->
                     SessionItem(
@@ -118,7 +120,7 @@ fun ConversationsListScreen(
                         },
                         onRename = { newTitle ->
                             viewModel.renameSession(session.id, newTitle) {}
-                        }
+                        },
                     )
                 }
             }
@@ -131,7 +133,7 @@ private fun SessionItem(
     session: ChatSession,
     onClick: () -> Unit,
     onDelete: () -> Unit,
-    onRename: (String) -> Unit
+    onRename: (String) -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -139,29 +141,31 @@ private fun SessionItem(
     var renameText by remember { mutableStateOf(session.title) }
 
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .clickable(onClick = onClick),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .weight(1f)
+                modifier =
+                    Modifier
+                        .padding(16.dp)
+                        .weight(1f),
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = session.title,
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
 
@@ -171,7 +175,7 @@ private fun SessionItem(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
             }
@@ -183,7 +187,7 @@ private fun SessionItem(
 
                 DropdownMenu(
                     expanded = showMenu,
-                    onDismissRequest = { showMenu = false }
+                    onDismissRequest = { showMenu = false },
                 ) {
                     DropdownMenuItem(
                         text = { Text("Rename") },
@@ -191,7 +195,7 @@ private fun SessionItem(
                         onClick = {
                             showMenu = false
                             showRenameDialog = true
-                        }
+                        },
                     )
                     DropdownMenuItem(
                         text = { Text("Delete") },
@@ -199,7 +203,7 @@ private fun SessionItem(
                         onClick = {
                             showMenu = false
                             showDeleteDialog = true
-                        }
+                        },
                     )
                 }
             }
@@ -217,7 +221,7 @@ private fun SessionItem(
                     onClick = {
                         showDeleteDialog = false
                         onDelete()
-                    }
+                    },
                 ) {
                     Text("Delete")
                 }
@@ -226,7 +230,7 @@ private fun SessionItem(
                 TextButton(onClick = { showDeleteDialog = false }) {
                     Text("Cancel")
                 }
-            }
+            },
         )
     }
 
@@ -240,7 +244,7 @@ private fun SessionItem(
                     value = renameText,
                     onValueChange = { renameText = it },
                     label = { Text("Conversation Name") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = {
@@ -249,7 +253,7 @@ private fun SessionItem(
                         showRenameDialog = false
                         onRename(renameText)
                     },
-                    enabled = renameText.isNotBlank()
+                    enabled = renameText.isNotBlank(),
                 ) {
                     Text("Save")
                 }
@@ -258,7 +262,7 @@ private fun SessionItem(
                 TextButton(onClick = { showRenameDialog = false }) {
                     Text("Cancel")
                 }
-            }
+            },
         )
     }
 }

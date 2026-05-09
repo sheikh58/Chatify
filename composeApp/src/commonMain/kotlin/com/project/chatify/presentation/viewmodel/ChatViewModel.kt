@@ -19,14 +19,18 @@ data class ChatScreenState(
     val isLoading: Boolean = false,
     val isSending: Boolean = false,
     val isSyncing: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
 ) : MviState
 
 sealed class ChatScreenEvent : MviEvent {
     data class LoadMessages(val sessionId: String) : ChatScreenEvent()
+
     data class InputChanged(val text: String) : ChatScreenEvent()
+
     object SendMessage : ChatScreenEvent()
+
     object RefreshMessages : ChatScreenEvent()
+
     object ClearError : ChatScreenEvent()
 }
 
@@ -34,9 +38,8 @@ class ChatViewModel(
     private val observeMessages: ObserveMessagesUseCase,
     private val sendMessageUseCase: SendMessageUseCase,
     private val refreshMessages: RefreshMessagesUseCase,
-    private val syncPendingMessages: SyncPendingMessagesUseCase
+    private val syncPendingMessages: SyncPendingMessagesUseCase,
 ) : MviViewModel<ChatScreenState, ChatScreenEvent>() {
-
     private var messagesJob: Job? = null
 
     override fun createInitialState() = ChatScreenState()
@@ -58,12 +61,13 @@ class ChatViewModel(
         updateState { copy(sessionId = sessionId, isLoading = true, messages = emptyList()) }
 
         messagesJob?.cancel()
-        messagesJob = launchWithScope {
-            observeMessages(sessionId).collect { messages ->
-                updateState { copy(messages = messages, isLoading = false) }
+        messagesJob =
+            launchWithScope {
+                observeMessages(sessionId).collect { messages ->
+                    updateState { copy(messages = messages, isLoading = false) }
+                }
             }
-        }
-        
+
         // Initial refresh from remote
         triggerRefresh()
     }
@@ -71,7 +75,7 @@ class ChatViewModel(
     private fun triggerRefresh() {
         val sessionId = state.value.sessionId
         if (sessionId.isBlank()) return
-        
+
         launchWithScope {
             updateState { copy(isSyncing = true) }
             try {
@@ -101,7 +105,7 @@ class ChatViewModel(
                     copy(
                         error = e.message ?: "Unable to send message",
                         isSending = false,
-                        inputText = messageText
+                        inputText = messageText,
                     )
                 }
             }
@@ -122,13 +126,16 @@ data class ConversationsState(
     val sessions: List<ChatSession> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null,
-    val selectedSessionId: String? = null
+    val selectedSessionId: String? = null,
 ) : MviState
 
 sealed class ConversationsEvent : MviEvent {
     object LoadSessions : ConversationsEvent()
+
     object Refresh : ConversationsEvent()
+
     data class SelectSession(val sessionId: String) : ConversationsEvent()
+
     object ClearSelection : ConversationsEvent()
 }
 
@@ -138,9 +145,8 @@ class ConversationsViewModel(
     private val createConversation: CreateConversationUseCase,
     private val deleteConversation: DeleteConversationUseCase,
     private val updateConversationTitle: UpdateConversationTitleUseCase,
-    private val syncPendingMessages: SyncPendingMessagesUseCase
+    private val syncPendingMessages: SyncPendingMessagesUseCase,
 ) : MviViewModel<ConversationsState, ConversationsEvent>() {
-
     private var sessionsJob: Job? = null
 
     override fun createInitialState() = ConversationsState()
@@ -159,19 +165,20 @@ class ConversationsViewModel(
 
         updateState { copy(isLoading = true, error = null) }
 
-        sessionsJob = launchWithScope {
-            // First, sync any pending offline changes
-            try {
-                syncPendingChanges()
-            } catch (e: Exception) {
-                println("⚠️ [VM] Initial sync failed: ${e.message}")
+        sessionsJob =
+            launchWithScope {
+                // First, sync any pending offline changes
+                try {
+                    syncPendingChanges()
+                } catch (e: Exception) {
+                    println("⚠️ [VM] Initial sync failed: ${e.message}")
+                }
+
+                observeSessions().collect { sessions ->
+                    updateState { copy(sessions = sessions, isLoading = false) }
+                }
             }
 
-            observeSessions().collect { sessions ->
-                updateState { copy(sessions = sessions, isLoading = false) }
-            }
-        }
-        
         triggerRefresh()
     }
 
@@ -196,14 +203,21 @@ class ConversationsViewModel(
         updateState { copy(selectedSessionId = null) }
     }
 
-    fun deleteSession(sessionId: String, onComplete: () -> Unit) {
+    fun deleteSession(
+        sessionId: String,
+        onComplete: () -> Unit,
+    ) {
         launchWithScope {
             deleteConversation(sessionId)
             onComplete()
         }
     }
 
-    fun renameSession(sessionId: String, newTitle: String, onComplete: () -> Unit) {
+    fun renameSession(
+        sessionId: String,
+        newTitle: String,
+        onComplete: () -> Unit,
+    ) {
         launchWithScope {
             updateConversationTitle(sessionId, newTitle)
             onComplete()

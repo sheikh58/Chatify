@@ -1,9 +1,10 @@
 package com.project.chatify
 
-import com.project.chatify.di.initKoin
 import androidx.compose.ui.window.ComposeUIViewController
+import com.project.chatify.di.initKoin
 
-fun MainViewController() = ComposeUIViewController {
-    initKoin()
-    App()
-}
+fun MainViewController() =
+    ComposeUIViewController {
+        initKoin()
+        App()
+    }

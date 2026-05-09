@@ -14,7 +14,10 @@ class ObserveMessagesUseCase(private val repository: ChatRepository) {
 }
 
 class SendMessageUseCase(private val repository: ChatRepository) {
-    suspend operator fun invoke(sessionId: String, messageText: String): Result<ChatMessage> {
+    suspend operator fun invoke(
+        sessionId: String,
+        messageText: String,
+    ): Result<ChatMessage> {
         return runCatching { repository.sendMessage(sessionId, messageText) }
     }
 }
@@ -32,7 +35,10 @@ class DeleteConversationUseCase(private val repository: ChatRepository) {
 }
 
 class UpdateConversationTitleUseCase(private val repository: ChatRepository) {
-    suspend operator fun invoke(sessionId: String, newTitle: String): Result<Unit> {
+    suspend operator fun invoke(
+        sessionId: String,
+        newTitle: String,
+    ): Result<Unit> {
         return runCatching { repository.renameSession(sessionId, newTitle) }
     }
 }
