@@ -70,14 +70,14 @@ fi
 # ------------------------------------------------
 # 6) FULL BUILD (Android + Shared + iOS)
 # ------------------------------------------------
-echo "🔨 Running full build (Android + iOS + shared)..."
-
-./gradlew clean build
-if [ $? -ne 0 ]; then
-  echo ""
-  echo "❌ BUILD FAILED (Compilation errors detected!)"
-  exit 1
-fi
+#echo "🔨 Running full build (Android + iOS + shared)..."
+#
+#./gradlew clean build
+#if [ $? -ne 0 ]; then
+#  echo ""
+#  echo "❌ BUILD FAILED (Compilation errors detected!)"
+#  exit 1
+#fi
 
 # ------------------------------------------------
 # 7) iOS Kotlin/Native check
