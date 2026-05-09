@@ -15,22 +15,18 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.util.concurrent.TimeUnit
 
-actual class PendingSyncService : KoinComponent {
-    private val repo: ChatRepository by inject()
-
+actual class PendingSyncService actual constructor(val chatRepository: ChatRepository) {
     actual fun syncPendingMessages() {
         runBlocking {
             try {
-                repo.syncPendingMessages()
+                chatRepository.syncPendingMessages()
             } catch (_: Exception) {
                 // Retry later
             }
         }
     }
 
-    actual fun startPeriodicSync() {
-        // Platform specific logic if needed
-    }
+    actual fun startPeriodicSync() {}
 
     fun startPeriodicSync(context: Context) {
         val constraints =

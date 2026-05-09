@@ -1,6 +1,10 @@
 package com.project.chatify.sync
 
-expect class PendingSyncService {
+import com.project.chatify.data.repository.ChatRepository
+
+expect class PendingSyncService(
+    chatRepository: ChatRepository,
+) {
     fun syncPendingMessages()
 
     fun startPeriodicSync()

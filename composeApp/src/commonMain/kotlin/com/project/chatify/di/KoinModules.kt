@@ -7,6 +7,7 @@ import com.project.chatify.data.repository.ChatRepositoryImpl
 import com.project.chatify.domain.usecase.*
 import com.project.chatify.presentation.viewmodel.ChatViewModel
 import com.project.chatify.presentation.viewmodel.ConversationsViewModel
+import com.project.chatify.sync.PendingSyncService
 import org.koin.compose.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 
@@ -24,6 +25,10 @@ val appModules =
                 sqlDriver = get(),
                 apiService = get(),
             )
+        }
+
+        single {
+            PendingSyncService(get())
         }
 
         // Use Cases
