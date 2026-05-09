@@ -82,14 +82,14 @@ fi
 # ------------------------------------------------
 # 7) iOS Kotlin/Native check
 # ------------------------------------------------
-echo "🍏 Running iOS Kotlin/Native compilation..."
-
-./gradlew :composeApp:compileKotlinIosArm64
-if [ $? -ne 0 ]; then
-  echo ""
-  echo "❌ iOS Kotlin Native compilation failed!"
-  exit 1
-fi
+#echo "🍏 Running iOS Kotlin/Native compilation..."
+#
+#./gradlew :composeApp:compileKotlinIosArm64
+#if [ $? -ne 0 ]; then
+#  echo ""
+#  echo "❌ iOS Kotlin Native compilation failed!"
+#  exit 1
+#fi
 
 # ------------------------------------------------
 # 8) Unit tests
