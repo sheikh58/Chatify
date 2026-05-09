@@ -8,10 +8,6 @@ import com.project.chatify.presentation.mvi.MviState
 import com.project.chatify.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
 
-// ==============================
-// CHAT SCREEN
-// ==============================
-
 data class ChatScreenState(
     val sessionId: String = "",
     val messages: List<ChatMessage> = emptyList(),
@@ -55,7 +51,6 @@ class ChatViewModel(
     }
 
     private fun loadMessages(sessionId: String) {
-        // Prevent loading if it's already the active session
         if (state.value.sessionId == sessionId && messagesJob?.isActive == true) return
 
         updateState { copy(sessionId = sessionId, isLoading = true, messages = emptyList()) }
@@ -68,7 +63,6 @@ class ChatViewModel(
                 }
             }
 
-        // Initial refresh from remote
         triggerRefresh()
     }
 
@@ -117,10 +111,6 @@ class ChatViewModel(
         updateState { copy(error = null) }
     }
 }
-
-// ==============================
-// CONVERSATIONS LIST SCREEN
-// ==============================
 
 data class ConversationsState(
     val sessions: List<ChatSession> = emptyList(),

@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -115,4 +116,39 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test:runner:1.5.2")
     androidTestImplementation("androidx.test:rules:1.5.0")
+}
+
+ktlint {
+    disabledRules.set(
+        setOf(
+            "function-naming",
+            "no-wildcard-imports",
+        ),
+    )
+
+    filter {
+        exclude("**/build/**")
+        exclude("**/generated/**")
+        exclude("**/sqldelight/**")
+        exclude("**/composeResources/**")
+    }
+}
+tasks.withType(BaseKtLintCheckTask::class.java).configureEach {
+
+    enabled = true
+    exclude("**/build/**")
+    exclude("**/generated/**")
+    exclude("**/sqldelight/**")
+    exclude("**/composeResources/**")
+
+    exclude { element -> element.file.path.contains("/build/") }
+}
+
+tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.KtLintFormatTask> {
+    exclude("**/build/generated/**")
+    exclude("**/generated/**")
+}
+tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.KtLintCheckTask> {
+    exclude("**/build/generated/**")
+    exclude("**/generated/**")
 }

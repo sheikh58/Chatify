@@ -1,7 +1,0 @@
-#!/bin/sh
-# Strip comments from staged .kt and .kts files
-for file in $(git diff --cached --name-only | grep -E '\.(kt|kts)$'); do
-    # Simple sed command to remove // style comments
-    sed -i '' 's/\/\/.*//g' "$file"
-    git add "$file"
-done

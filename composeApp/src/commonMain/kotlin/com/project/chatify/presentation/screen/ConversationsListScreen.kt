@@ -57,7 +57,6 @@ fun ConversationsListScreen(
 ) {
     val state by viewModel.state.collectAsState()
 
-    // Load sessions when screen opens
     LaunchedEffect(Unit) {
         viewModel.onEvent(ConversationsEvent.LoadSessions)
     }
@@ -210,7 +209,6 @@ private fun SessionItem(
         }
     }
 
-    // Delete Confirmation Dialog
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
@@ -234,7 +232,6 @@ private fun SessionItem(
         )
     }
 
-    // Rename Dialog
     if (showRenameDialog) {
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },

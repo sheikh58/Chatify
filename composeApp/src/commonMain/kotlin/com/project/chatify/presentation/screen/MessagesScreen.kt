@@ -53,8 +53,6 @@ fun MessagesScreen(
 ) {
     val state by viewModel.state.collectAsState()
 
-    // Keep track of which messages have already been animated to avoid re-animating on scroll/recomposition.
-    // We use remember(sessionId) to ensure a fresh "warm-up" phase whenever a chat is opened.
     var animatedMessageIds by remember(sessionId) { mutableStateOf(setOf<String>()) }
     var isHistoryInitialized by remember(sessionId) { mutableStateOf(false) }
 
@@ -63,8 +61,6 @@ fun MessagesScreen(
         viewModel.onEvent(ChatScreenEvent.LoadMessages(sessionId))
     }
 
-    // Phase 1: Seed History.
-    // While isHistoryInitialized is false, any message we see is added to the "already animated" set.
     LaunchedEffect(state.messages, isHistoryInitialized) {
         if (!isHistoryInitialized) {
             val currentIds = state.messages.map { it.id }
@@ -74,12 +70,9 @@ fun MessagesScreen(
         }
     }
 
-    // Phase 2: Warm-up completion.
-    // Mark history as initialized only after the initial loading and syncing are finished, plus a safety delay.
     LaunchedEffect(state.isLoading, state.isSyncing, sessionId) {
         if (!isHistoryInitialized && !state.isLoading && !state.isSyncing) {
-            // Wait to ensure all historical messages have been emitted and seeded
-            kotlinx.coroutines.delay(1000)
+            delay(1000)
             isHistoryInitialized = true
         }
     }
@@ -91,7 +84,6 @@ fun MessagesScreen(
                 .imePadding()
                 .navigationBarsPadding(),
     ) {
-        // ✅ Top Bar with Back Button
         TopAppBar(
             title = { Text("Chat") },
             navigationIcon = {
@@ -132,7 +124,6 @@ fun MessagesScreen(
                     isSyncing = state.isSyncing,
                     animate = shouldAnimate,
                     onAnimationFinished = {
-                        // Mark as animated so it doesn't trigger again on scroll/recomposition
                         animatedMessageIds = animatedMessageIds + message.id
                     },
                     onRetry = { viewModel.onEvent(ChatScreenEvent.RefreshMessages) },
@@ -178,11 +169,9 @@ fun TypingText(
 
     LaunchedEffect(text) {
         displayedText = ""
-        // Small initial delay before starting to "type"
         delay(100)
         for (i in text.indices) {
             displayedText += text[i]
-            // Randomize delay slightly for more natural "typing" feel
             delay(if (text[i] == ' ') 40 else 15)
         }
         onAnimationFinished()
